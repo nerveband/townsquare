@@ -87,7 +87,13 @@ Releases ship every platform together from one tag, on the owner's say-so, follo
   either side and nothing being sent (`busySoon` / `nextFreeWindow`, `townsquare due`), test-runs
   a new version first, and falls back to the old one if the new one fails. Keep it that way.
 - Production runs the released Mac app (`make deploy` installs it); unreleased code never runs
-  there. Test with demo mode or a separate `--data` folder.
+  there. Test with demo mode or a separate `--data` folder. Installing or restarting a build on
+  production needs Ashraf's OK (2026-12-01: an unapproved hand-copied build with an empty
+  `web/dist` served a blank UI; build with `make ui` first, `scripts/build.sh` now refuses).
+- **WhatsApp writes are never bursts.** Every write to WhatsApp (sends, labels, stars, app-state
+  patches) goes through the shared cross-process limiter: at least 30 s apart, shared with the
+  orchestrator's `wa` binary on the same machine. 2026-12-01: about 25 app-state writes in 4 s
+  got the linked device logged out. Bulk changes of more than 5 need Ashraf's OK.
 
 ## 3. Where code goes
 
