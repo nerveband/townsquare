@@ -16,5 +16,10 @@ fi
 if [ -n "$TARGET" ]; then
   export GOOS="${TARGET%/*}" GOARCH="${TARGET#*/}" CGO_ENABLED=0
 fi
+# The web UI is embedded from web/dist; an empty one ships a blank page (happened 2026-12-01).
+if ! ls web/dist/assets/*.js >/dev/null 2>&1; then
+  echo "web/dist/assets is missing: run \`make ui\` (npm ci in web/ui) first" >&2
+  exit 1
+fi
 go build -trimpath -ldflags "$LDFLAGS" -o "$OUT" ./cmd/townsquare
 echo "built $OUT ($VERSION${TARGET:+, $TARGET})"
