@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"syscall"
 	"time"
 )
 
@@ -41,10 +40,10 @@ func reserveWrite(dir string, now time.Time) (time.Duration, error) {
 		return 0, err
 	}
 	defer lock.Close()
-	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+	if err := lockFile(lock); err != nil {
 		return 0, err
 	}
-	defer syscall.Flock(int(lock.Fd()), syscall.LOCK_UN)
+	defer unlockFile(lock)
 	var all, keep []writeRec
 	if b, err := os.ReadFile(filepath.Join(dir, "write-limit.json")); err == nil {
 		_ = json.Unmarshal(b, &all)
