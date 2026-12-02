@@ -9,7 +9,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The REST API is vers
 ## [v0.12.3] - 2026-12-01
 
 ### Fixed
-- Townsquare now spaces out every change it makes on WhatsApp (messages, labels, stars) by at least 30 seconds, shared with other WhatsApp tools on the same computer. Sending many changes at once can get a linked device logged out.
+- Townsquare now spaces out every message it sends, edits or deletes on WhatsApp by at least 30 seconds, shared with other WhatsApp tools on the same computer. Sending many changes at once can get a linked device logged out.
 
 ### Changed
 - Updated the WhatsApp library to its latest version (2026-11-30).
