@@ -46,6 +46,9 @@ func (o liveOps) revoke(ctx context.Context, m store.SentMsg) error {
 		if err != nil {
 			return err
 		}
+		if err := wa.WaitWriteSlot(ctx); err != nil {
+			return err
+		}
 		_, err = cli.SendMessage(ctx, chat, cli.BuildRevoke(chat, types.EmptyJID, types.MessageID(m.MsgID)))
 		return err
 	case "telegram":
@@ -76,6 +79,9 @@ func (o liveOps) edit(ctx context.Context, m store.SentMsg, text string) error {
 		}
 		chat, err := types.ParseJID(acct.Raw(m.JID))
 		if err != nil {
+			return err
+		}
+		if err := wa.WaitWriteSlot(ctx); err != nil {
 			return err
 		}
 		_, err = cli.SendMessage(ctx, chat, cli.BuildEdit(chat, types.MessageID(m.MsgID),

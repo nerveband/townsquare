@@ -57,6 +57,9 @@ func Send(ctx context.Context, cli *whatsmeow.Client, t Target, msg Message) (st
 			extra.MediaHandle = p.upload.Handle
 		}
 	}
+	if err := WaitWriteSlot(ctx); err != nil {
+		return "", err
+	}
 	resp, err := cli.SendMessage(ctx, to, wm, extra)
 	if err != nil {
 		return "", err
@@ -121,6 +124,9 @@ func SendPreparedResp(ctx context.Context, cli *whatsmeow.Client, jid string, p 
 		if p.channel {
 			extra.MediaHandle = p.upload.Handle
 		}
+	}
+	if err := WaitWriteSlot(ctx); err != nil {
+		return whatsmeow.SendResponse{}, err
 	}
 	return cli.SendMessage(ctx, to, wm, extra)
 }
