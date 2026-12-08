@@ -13,6 +13,7 @@ cd "$(dirname "$0")/.."
 FILE="${1:-$HOME/.config/townsquare/telegram-app}"
 KEY="${TOWNSQUARE_SIGNING_KEY:-$HOME/.config/townsquare/release-signing.key}"
 [ -f "$FILE" ] && [ -f "$KEY" ] || { echo "need $FILE and $KEY"; exit 1; }
+MLKEY="${TOWNSQUARE_MLDSA_KEY:-$HOME/.config/townsquare/release-signing-mldsa.key}"
 TAG="$(gh release view --json tagName --jq .tagName)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 gh release download "$TAG" --pattern latest.json --dir "$TMP"
@@ -24,6 +25,13 @@ assert i.isdigit() and len(h) == 32, "FILE must be api_id:api_hash"
 m["telegram"] = {"api_id": int(i), "api_hash": h}
 open(sys.argv[1], "w").write(json.dumps(m, indent=2) + "\n")
 PY
-go run ./tools/sign sign "$KEY" "$TMP/latest.json"
-gh release upload "$TAG" "$TMP/latest.json" "$TMP/latest.json.sig" --clobber
+if [ -f "$MLKEY" ]; then
+  go run ./tools/sign sign "$KEY" "$TMP/latest.json" "$MLKEY"
+  gh release upload "$TAG" "$TMP/latest.json" "$TMP/latest.json.sig" "$TMP/latest.json.mldsa.sig" --clobber
+else
+  go run ./tools/sign sign "$KEY" "$TMP/latest.json"
+  gh release upload "$TAG" "$TMP/latest.json" "$TMP/latest.json.sig" --clobber
+  # An ML-DSA signature over the old latest.json would no longer match: drop it.
+  gh release delete-asset "$TAG" latest.json.mldsa.sig --yes 2>/dev/null || true
+fi
 echo "✓ shared Telegram app id updated in $TAG's latest.json"

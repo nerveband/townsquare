@@ -3,8 +3,10 @@
 //
 // Each release publishes latest.json (version, and the file name and SHA-256 of
 // every platform's binary) and latest.json.sig, an Ed25519 signature made with
-// the release key. The public key is built in, so a download is only used when
-// the signature and the hash both match.
+// the release key. A release may also publish latest.json.mldsa.sig, a
+// post-quantum ML-DSA-65 signature; when it is there it must match too. The
+// public keys are built in, so a download is only used when the signatures and
+// the hash all match.
 //
 // Updates never touch the installed file (it may be read-only, inside an app
 // bundle, or owned by root). The new binary is saved in DATA/bin and recorded in
@@ -15,6 +17,7 @@ package update
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -167,6 +170,17 @@ func (u *Updater) fetchManifest(ctx context.Context) (*Manifest, error) {
 	if err := Verify(body, sig); err != nil {
 		return nil, err
 	}
+	// Optional until every install understands it: a release without the
+	// ML-DSA signature is still accepted, a release with a wrong one is not.
+	switch msig, err := u.get(ctx, u.Base+"/latest.json.mldsa.sig", 8192); {
+	case errors.Is(err, errNotFound):
+	case err != nil:
+		return nil, err
+	default:
+		if err := VerifyMLDSA(body, msig); err != nil {
+			return nil, err
+		}
+	}
 	var m Manifest
 	if err := json.Unmarshal(body, &m); err != nil {
 		return nil, fmt.Errorf("latest.json: %w", err)
@@ -191,6 +205,30 @@ func Verify(body, sig []byte) error {
 	}
 	return errors.New("update signature doesn't match the Townsquare release key")
 }
+
+// MLDSAContext separates release signatures from any other use of the key.
+const MLDSAContext = "townsquare latest.json"
+
+// VerifyMLDSA checks an ML-DSA-65 signature (base64) over body with the built-in release keys.
+func VerifyMLDSA(body, sig []byte) error {
+	s, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
+	if err != nil {
+		return errors.New("update ML-DSA signature is malformed")
+	}
+	for _, k := range MLDSAPublicKeys {
+		b, err := base64.StdEncoding.DecodeString(k)
+		if err != nil {
+			continue
+		}
+		pk, err := mldsa.NewPublicKey(mldsa.MLDSA65(), b)
+		if err == nil && mldsa.Verify(pk, body, s, &mldsa.Options{Context: MLDSAContext}) == nil {
+			return nil
+		}
+	}
+	return errors.New("update ML-DSA signature doesn't match the Townsquare release key")
+}
+
+var errNotFound = errors.New("404 Not Found")
 
 // Download fetches this platform's binary from m, checks its hash, and stages it.
 // It returns the staged version. Nothing changes until the next start.
@@ -488,6 +526,9 @@ func (u *Updater) get(ctx context.Context, url string, limit int64) ([]byte, err
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%s: %w", filepath.Base(url), errNotFound)
+	}
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("%s: %s", filepath.Base(url), resp.Status)
 	}

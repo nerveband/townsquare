@@ -6,6 +6,11 @@ Versions follow [Semantic Versioning](https://semver.org/). The REST API is vers
 
 ## [Unreleased]
 
+### Changed
+- **Updates ready for quantum-safe signing.** Townsquare now also checks a second, quantum-safe
+  signature on updates when a release includes one, and refuses the update if that signature is
+  wrong. Releases without it still install as before.
+
 ## [v0.12.2] - 2026-11-02
 
 ### Changed

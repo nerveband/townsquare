@@ -6,15 +6,20 @@
 #   Townsquare-V-mac.dmg             Mac app (Apple silicon and Intel)
 #   townsquare_X.Y.Z_<arch>.deb      Debian, Ubuntu, Raspberry Pi OS (amd64, arm64, armhf)
 #   latest.json + latest.json.sig    signed update manifest (with changelog and Telegram app id)
+#   latest.json.mldsa.sig            post-quantum ML-DSA signature, when the ML-DSA key is present
 #   SHA256SUMS
 #
 # The signing key lives outside the repo: TOWNSQUARE_SIGNING_KEY (default
-# ~/.config/townsquare/release-signing.key). See docs/releasing.md.
+# ~/.config/townsquare/release-signing.key), and the optional ML-DSA key
+# TOWNSQUARE_MLDSA_KEY (default ~/.config/townsquare/release-signing-mldsa.key).
+# See docs/releasing.md.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 V="${1:?usage: scripts/package.sh vX.Y.Z}"
 KEY="${TOWNSQUARE_SIGNING_KEY:-$HOME/.config/townsquare/release-signing.key}"
 [ -f "$KEY" ] || { echo "signing key not found: $KEY"; exit 1; }
+MLKEY="${TOWNSQUARE_MLDSA_KEY:-$HOME/.config/townsquare/release-signing-mldsa.key}"
+[ -f "$MLKEY" ] || MLKEY=""
 # Shared Telegram app id ("ID:HASH"), baked into binaries and sent in latest.json.
 TGAPP="${TOWNSQUARE_TG_APP_FILE:-$HOME/.config/townsquare/telegram-app}"
 [ -f "$TGAPP" ] || { echo "shared Telegram app id not found: $TGAPP"; exit 1; }
@@ -85,7 +90,7 @@ echo "✓ deb"
 
 # Signed update manifest (binaries, changelog, shared Telegram app id).
 go run ./tools/manifest "$V" dist "$TGAPP" >/dev/null
-go run ./tools/sign sign "$KEY" dist/latest.json
+go run ./tools/sign sign "$KEY" dist/latest.json ${MLKEY:+"$MLKEY"}
 ( cd dist && shasum -a 256 townsquare-* Townsquare-* *.deb latest.json > SHA256SUMS )
 echo "✓ signed latest.json"
 ls -la dist

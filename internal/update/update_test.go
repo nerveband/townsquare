@@ -3,6 +3,7 @@ package update
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
@@ -43,18 +44,29 @@ func TestNewer(t *testing.T) {
 }
 
 // fakeRelease serves a signed latest.json and one binary, like GitHub's latest/download.
-func fakeRelease(t *testing.T, version string, bin []byte, priv ed25519.PrivateKey) *httptest.Server {
+// With mlSign it also serves latest.json.mldsa.sig made by mlSign over the manifest.
+func fakeRelease(t *testing.T, version string, bin []byte, priv ed25519.PrivateKey, mlSign ...func([]byte) []byte) *httptest.Server {
 	sum := sha256.Sum256(bin)
 	name := "townsquare-" + version + "-" + Platform()
 	m := Manifest{Version: version, Files: map[string]File{Platform(): {Name: name, SHA256: hex.EncodeToString(sum[:])}}}
 	body, _ := json.Marshal(m)
 	sig := base64.StdEncoding.EncodeToString(ed25519.Sign(priv, body))
+	var mlsig []byte
+	if len(mlSign) > 0 {
+		mlsig = []byte(base64.StdEncoding.EncodeToString(mlSign[0](body)))
+	}
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/latest.json":
 			_, _ = w.Write(body)
 		case "/latest.json.sig":
 			_, _ = w.Write([]byte(sig))
+		case "/latest.json.mldsa.sig":
+			if mlsig == nil {
+				http.NotFound(w, r)
+				return
+			}
+			_, _ = w.Write(mlsig)
 		case "/" + name:
 			_, _ = w.Write(bin)
 		default:
@@ -69,6 +81,58 @@ func testKey(t *testing.T) ed25519.PrivateKey {
 	PublicKeys = []string{base64.StdEncoding.EncodeToString(pub)}
 	t.Cleanup(func() { PublicKeys = old })
 	return priv
+}
+
+// testMLDSAKey installs a fresh ML-DSA-65 release key and returns a signer for it.
+func testMLDSAKey(t *testing.T) func([]byte) []byte {
+	k, err := mldsa.GenerateKey(mldsa.MLDSA65())
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := MLDSAPublicKeys
+	MLDSAPublicKeys = []string{base64.StdEncoding.EncodeToString(k.PublicKey().Bytes())}
+	t.Cleanup(func() { MLDSAPublicKeys = old })
+	return func(body []byte) []byte {
+		s, err := k.Sign(rand.Reader, body, &mldsa.Options{Context: MLDSAContext})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+}
+
+func TestMLDSASignature(t *testing.T) {
+	priv := testKey(t)
+	good := testMLDSAKey(t)
+	other, _ := mldsa.GenerateKey(mldsa.MLDSA65())
+	cases := []struct {
+		name   string
+		mlSign []func([]byte) []byte
+		ok     bool
+	}{
+		{"both valid", [](func([]byte) []byte){good}, true},
+		{"ml-dsa missing", nil, true},
+		{"ml-dsa from another key", [](func([]byte) []byte){func(b []byte) []byte {
+			s, _ := other.Sign(rand.Reader, b, &mldsa.Options{Context: MLDSAContext})
+			return s
+		}}, false},
+		{"ml-dsa over other bytes", [](func([]byte) []byte){func(b []byte) []byte { return good(append(b, ' ')) }}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			srv := fakeRelease(t, "v0.7.0", []byte("x"), priv, c.mlSign...)
+			defer srv.Close()
+			u := New(t.TempDir(), "v0.6.0")
+			u.Base = srv.URL
+			v, err := u.Update(context.Background())
+			if c.ok && (err != nil || v != "v0.7.0") {
+				t.Fatalf("rejected: %q, %v", v, err)
+			}
+			if !c.ok && err == nil {
+				t.Fatal("bad ML-DSA signature accepted")
+			}
+		})
+	}
 }
 
 func TestUpdateStagesVerifiedBinary(t *testing.T) {

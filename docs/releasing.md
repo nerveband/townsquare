@@ -107,6 +107,13 @@ It updates itself from releases like every other install.
   600. Without it, existing installs can't accept new releases. To rotate:
   `go run ./tools/sign keygen NEWFILE`, add its public key to `key.go`, release once signed with
   the old key, then sign with the new one.
+- **ML-DSA release signing key (post-quantum):** `~/.config/townsquare/release-signing-mldsa.key`
+  (or `TOWNSQUARE_MLDSA_KEY`), backed up in 1Password ("Townsquare release signing key (ML-DSA)",
+  vault "AI Agents", field `credential`). Restore with mode 600. When present, `package.sh` also
+  writes `latest.json.mldsa.sig`. Installs accept a release without it, but reject one whose ML-DSA
+  signature doesn't match `MLDSAPublicKeys` in `key.go`. Make that signature required only once
+  most installs run a version that checks it. Create a new one with
+  `go run ./tools/sign keygen-mldsa NEWFILE`.
 - **Shared Telegram app id:** `~/.config/townsquare/telegram-app` (`api_id:api_hash`, mode
   600), backed up in 1Password ("Townsquare shared Telegram app id", vault "AI Agents"). Release builds bake it in and `latest.json` carries it. Installs use their own
   `telegram.app` first, then the id from the newest signed `latest.json`
