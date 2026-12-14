@@ -63,6 +63,7 @@ history entry, summary `undid: ...`). In `GET /changes` the reverted entry has `
   Telegram sends photos and videos as one album (caption on the first). Forum topics are their
   own targets (`...:t<topic>`); stories are targets too (`tg:story:self`, `tg:story:ch:...`) and
   need a photo or video. Bot chats (`tgbot:<id>`, platform `telegram_bot`) post as the bot.
+- **Silent Telegram posts:** `townsquare settings update --tg-silent 1` requests notifications without sound for new chat posts from accounts and bots. Use `0` to restore normal delivery. Stories, alerts and posts already in Telegram’s queue are unchanged.
 - **Telegram queue:** with setting `tg_queue_hours` above 0, Telegram sends due within that window
   are handed to Telegram's own scheduled queue (they go out even if Townsquare is offline); the
   daily cap and gap don't apply to those. Stories always send live.

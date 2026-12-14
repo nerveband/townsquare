@@ -263,7 +263,7 @@ func (s *Server) deliver(ctx context.Context, o store.Occurrence, jid string, pr
 		if err != nil {
 			return "", err
 		}
-		id, err := s.Bot.Send(ctx, jid, o.Caption, media)
+		id, err := s.Bot.Send(ctx, jid, o.Caption, media, s.telegramSilent(ctx))
 		if err == nil && id != "" {
 			kind := "text"
 			if len(media) > 0 {

@@ -6,6 +6,20 @@ Versions follow [Semantic Versioning](https://semver.org/). The REST API is vers
 
 ## [Unreleased]
 
+## [v0.13.0] - 2026-12-14
+
+### Added
+- Let the night owls post and the early birds sleep. In Settings, send Telegram chat posts without sound. People still see the notification. Posts already queued in Telegram keep their original setting.
+
+### Fixed
+- Telegram QR sign-in now handles a login approved in another data center. The bot also gives incoming chat updates time to finish when Townsquare closes.
+
+### Changed
+- Updated the WhatsApp and Telegram libraries.
+
+### API changes
+- Set `tg_silent` to `"1"` in `PATCH /api/v1/settings` or run `townsquare settings update --tg-silent 1`. The default is `"0"`.
+
 ## [v0.12.3] - 2026-12-01
 
 ### Fixed

@@ -155,5 +155,5 @@ func (s *Server) queueTelegram(ctx context.Context, o store.Occurrence, jid stri
 	if err != nil {
 		return nil, err
 	}
-	return s.TG.SendIDs(ctx, jid, o.Caption, media, tg.Options{Schedule: o.At})
+	return s.TG.SendIDs(ctx, jid, o.Caption, media, tg.Options{Schedule: o.At, Silent: s.telegramSilent(ctx)})
 }

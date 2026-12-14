@@ -50,7 +50,7 @@ func New(dataDir string, onChat func(Chat)) (*Bot, error) {
 	w := &Bot{onChat: onChat}
 	// Skip the startup getMe check so a network blip at boot doesn't disable the bot;
 	// Start fetches the bot's name, and polling retries on its own.
-	b, err := bot.New(strings.TrimSpace(string(tok)), bot.WithSkipGetMe(), bot.WithDefaultHandler(w.handle),
+	b, err := bot.New(strings.TrimSpace(string(tok)), bot.WithSkipGetMe(), bot.WithShutdownGrace(3*time.Second), bot.WithDefaultHandler(w.handle),
 		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "channel_post", "my_chat_member"}))
 	if err != nil {
 		return nil, fmt.Errorf("telegram bot: %w", err)
@@ -127,14 +127,14 @@ func (w *Bot) handle(ctx context.Context, _ *bot.Bot, u *models.Update) {
 }
 
 // Send posts text and media to a chat with Telegram formatting.
-func (w *Bot) Send(ctx context.Context, jid, caption string, media []tg.Media) (string, error) {
+func (w *Bot) Send(ctx context.Context, jid, caption string, media []tg.Media, silent bool) (string, error) {
 	id, err := strconv.ParseInt(strings.TrimPrefix(jid, "tgbot:"), 10, 64)
 	if err != nil {
 		return "", fmt.Errorf("bad bot chat id %q", jid)
 	}
 	html := tg.ToHTML(caption)
 	if len(media) == 0 {
-		m, err := w.b.SendMessage(ctx, &bot.SendMessageParams{ChatID: id, Text: html, ParseMode: models.ParseModeHTML})
+		m, err := w.b.SendMessage(ctx, &bot.SendMessageParams{ChatID: id, DisableNotification: silent, Text: html, ParseMode: models.ParseModeHTML})
 		if err != nil {
 			return "", err
 		}
@@ -179,7 +179,7 @@ func (w *Bot) Send(ctx context.Context, jid, caption string, media []tg.Media) (
 				group = append(group, &models.InputMediaVideo{Media: att, Caption: cap, ParseMode: pm, MediaAttachment: f, SupportsStreaming: true})
 			}
 		}
-		msgs, err := w.b.SendMediaGroup(ctx, &bot.SendMediaGroupParams{ChatID: id, Media: group})
+		msgs, err := w.b.SendMediaGroup(ctx, &bot.SendMediaGroupParams{ChatID: id, DisableNotification: silent, Media: group})
 		if err != nil {
 			return first, err
 		}
@@ -204,13 +204,13 @@ func (w *Bot) Send(ctx context.Context, jid, caption string, media []tg.Media) (
 		}
 		switch m.Kind {
 		case "image":
-			err = note(w.b.SendPhoto(ctx, &bot.SendPhotoParams{ChatID: id, Photo: in, Caption: cap, ParseMode: pm}))
+			err = note(w.b.SendPhoto(ctx, &bot.SendPhotoParams{ChatID: id, DisableNotification: silent, Photo: in, Caption: cap, ParseMode: pm}))
 		case "video":
-			err = note(w.b.SendVideo(ctx, &bot.SendVideoParams{ChatID: id, Video: in, Caption: cap, ParseMode: pm, SupportsStreaming: true}))
+			err = note(w.b.SendVideo(ctx, &bot.SendVideoParams{ChatID: id, DisableNotification: silent, Video: in, Caption: cap, ParseMode: pm, SupportsStreaming: true}))
 		case "voice":
-			err = note(w.b.SendVoice(ctx, &bot.SendVoiceParams{ChatID: id, Voice: in, Duration: m.Seconds}))
+			err = note(w.b.SendVoice(ctx, &bot.SendVoiceParams{ChatID: id, DisableNotification: silent, Voice: in, Duration: m.Seconds}))
 		default:
-			err = note(w.b.SendDocument(ctx, &bot.SendDocumentParams{ChatID: id, Document: in, Caption: cap, ParseMode: pm}))
+			err = note(w.b.SendDocument(ctx, &bot.SendDocumentParams{ChatID: id, DisableNotification: silent, Document: in, Caption: cap, ParseMode: pm}))
 		}
 		f.Close()
 		if err != nil {
@@ -218,7 +218,7 @@ func (w *Bot) Send(ctx context.Context, jid, caption string, media []tg.Media) (
 		}
 	}
 	if !used && strings.TrimSpace(caption) != "" {
-		if err := note(w.b.SendMessage(ctx, &bot.SendMessageParams{ChatID: id, Text: html, ParseMode: models.ParseModeHTML})); err != nil {
+		if err := note(w.b.SendMessage(ctx, &bot.SendMessageParams{ChatID: id, DisableNotification: silent, Text: html, ParseMode: models.ParseModeHTML})); err != nil {
 			return first, err
 		}
 	}

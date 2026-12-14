@@ -283,7 +283,8 @@
      "effects": "idempotent",
      "examples": [
       "townsquare settings update --quiet-start 22:00 --quiet-end 06:30",
-      "townsquare settings update --safe-mode 1"
+      "townsquare settings update --safe-mode 1",
+      "townsquare settings update --tg-silent 1"
      ],
      "output_kind": "data",
      "cardinality": "single"
@@ -5565,9 +5566,13 @@
      },
      "alert_unlink": {
       "type": "string"
+     },
+     "tg_silent": {
+      "type": "string",
+      "description": "Send Telegram chat posts without sound (1 on, 0 off)."
      }
     },
-    "description": "All values are strings. safe_mode is \"1\" or \"0\"; times are HH:MM; gaps in seconds; grace in minutes. Changing safe_mode needs admin scope. alert_unlink \"1\" (test feature, off by default) messages your Telegram Saved Messages when WhatsApp unlinks."
+    "description": "All values are strings. safe_mode is \"1\" or \"0\"; times are HH:MM; gaps in seconds; grace in minutes. Changing safe_mode needs admin scope. tg_silent (1 or 0, default 0) sends new Telegram chat posts without sound. alert_unlink \"1\" (test feature, off by default) messages your Telegram Saved Messages when WhatsApp unlinks."
    },
    "Target": {
     "type": "object",

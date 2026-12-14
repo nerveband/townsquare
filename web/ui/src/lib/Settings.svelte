@@ -344,6 +344,8 @@
         </span>
       </div>
       <p class="muted">Each post waits this long after its time before it goes out. A bar at the top shows what's about to send, with a Cancel button, so a mistake never reaches anyone. Telegram posts handed to Telegram's own queue go out on time.</p>
+      <label class="ck"><input type="checkbox" checked={s.tg_silent === '1'} onchange={(e) => s.tg_silent = e.target.checked ? '1' : '0'} /> Send Telegram chat posts without sound</label>
+      {#if s.tg_silent === '1'}<p class="muted">Notifications still appear. Posts already queued in Telegram keep their sound setting.</p>{/if}
       <div class="row"><button class="btn pri" disabled={!dirty} onclick={saveSettings}>Save settings</button></div>
     {:else if tab === 'groups'}
       <div class="row">

@@ -633,6 +633,7 @@ func (s *Server) saveSet(w http.ResponseWriter, r *http.Request) {
 
 var editableSettings = map[string]string{
 	"tg_queue_hours": "Telegram queue window",
+	"tg_silent":      "silent Telegram posts",
 	"auto_update":    "automatic updates",
 	"send_delay":     "undo-send pause",
 	"stats_people":   "who read it lists",
@@ -655,8 +656,8 @@ func (s *Server) saveSettings(w http.ResponseWriter, r *http.Request) {
 			fail(w, 400, fmt.Errorf("unknown setting %q", k))
 			return
 		}
-		if k == "alert_unlink" && v != "0" && v != "1" {
-			fail(w, 400, fmt.Errorf("alert_unlink is 1 (on) or 0 (off)"))
+		if (k == "alert_unlink" || k == "tg_silent") && v != "0" && v != "1" {
+			fail(w, 400, fmt.Errorf("%s is 1 (on) or 0 (off)", k))
 			return
 		}
 		if k == "send_delay" && !contains([]string{"0", "30", "60", "120", "300"}, v) {

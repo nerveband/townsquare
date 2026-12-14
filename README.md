@@ -77,6 +77,7 @@ Everything works on phones and tablets too.
 
 ### And more
 
+- **No ping needed?** In Settings, send Telegram chat posts without sound. This works for accounts and bots. Posts already queued in Telegram keep their original setting.
 - **Telegram:** post as yourself to groups, channels, topics and stories, or use a bot. Telegram
   can even hold your posts on its own servers, so they go out when your computer is off.
 - **WhatsApp:** groups, communities, announcement groups, channels and Status. Your WhatsApp

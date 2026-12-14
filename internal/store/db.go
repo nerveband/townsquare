@@ -64,6 +64,7 @@ var defaults = map[string]string{
 	"quiet_end":      "07:00",
 	"grace_min":      "15",
 	"tg_queue_hours": "0",
+	"tg_silent":      "0",
 	"stats_people":   "0",
 	"auto_update":    "1",
 	"send_delay":     "0",

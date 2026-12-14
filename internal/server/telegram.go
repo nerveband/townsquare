@@ -107,7 +107,7 @@ func (s *Server) deliverTelegram(ctx context.Context, o store.Occurrence, jid st
 	if err != nil {
 		return "", err
 	}
-	ids, err := client.SendIDs(ctx, jid, o.Caption, media, tg.Options{})
+	ids, err := client.SendIDs(ctx, jid, o.Caption, media, tg.Options{Silent: s.telegramSilent(ctx)})
 	if msgs != nil {
 		kind := "text"
 		if len(media) > 0 {
@@ -121,6 +121,10 @@ func (s *Server) deliverTelegram(ctx context.Context, o store.Occurrence, jid st
 		return "", err
 	}
 	return strconv.Itoa(ids[0]), err
+}
+
+func (s *Server) telegramSilent(ctx context.Context) bool {
+	return s.DB.Setting(ctx, "tg_silent") == "1"
 }
 
 func (s *Server) telegramMedia(ctx context.Context, o store.Occurrence) ([]tg.Media, error) {

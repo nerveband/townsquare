@@ -3,12 +3,12 @@ module github.com/nerveband/townsquare
 go 1.27.3
 
 require (
-	github.com/go-telegram/bot v1.27.0
-	github.com/gotd/td v0.163.0
+	github.com/go-telegram/bot v1.32.0
+	github.com/gotd/td v0.180.0
 	github.com/mdp/qrterminal/v3 v3.2.1
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/teambition/rrule-go v1.8.2
-	go.mau.fi/whatsmeow v0.0.0-20261130232652-189ca997a8a8
+	go.mau.fi/whatsmeow v0.0.0-20261209130540-c9d56b97bb4c
 	golang.org/x/image v0.47.0
 	golang.org/x/term v0.48.0
 	google.golang.org/protobuf v1.36.12
@@ -77,10 +77,9 @@ require (
 	github.com/yuin/goldmark v1.8.5 // indirect
 	go.mau.fi/libsignal v0.2.3 // indirect
 	go.mau.fi/util v0.11.1 // indirect
-	go.opentelemetry.io/otel v1.45.0 // indirect
-	go.opentelemetry.io/otel/metric v1.45.0 // indirect
-	go.opentelemetry.io/otel/trace v1.45.0 // indirect
-	go.uber.org/atomic v1.11.0 // indirect
+	go.opentelemetry.io/otel v1.47.0 // indirect
+	go.opentelemetry.io/otel/metric v1.47.0 // indirect
+	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
 	go4.org/mem v0.0.0-20240501181205-ae6ca9944745 // indirect

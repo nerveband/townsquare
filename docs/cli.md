@@ -709,11 +709,13 @@ Update settings. `PATCH /api/v1/settings` · idempotent
 - `--send-delay` string 
 - `--stats-people` string 
 - `--tg-queue-hours` string 
+- `--tg-silent` string Send Telegram chat posts without sound (1 on, 0 off).
 - `--timezone` string 
 
 ```sh
 townsquare settings update --quiet-start 22:00 --quiet-end 06:30
 townsquare settings update --safe-mode 1
+townsquare settings update --tg-silent 1
 ```
 
 ### signin-links
